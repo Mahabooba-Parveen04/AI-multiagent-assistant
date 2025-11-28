@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AI Multi-Tool — Dark Mode</title>
+  <style>
+    :root{
+      --bg:#0b0f14; --panel:#0f1720; --muted:#94a3b8; --accent:#7c3aed;
+      --bubble-user:#1f2937; --bubble-bot:#0b1220;
+      --glass: rgba(255,255,255,0.03);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg,#05060a 0%, #071021 100%);
+      color:#e6eef8; -webkit-font-smoothing:antialiased;
+      padding:28px; display:flex; justify-content:center;
+    }
+
+    .app{
+      width:100%; max-width:1100px; display:grid; grid-template-columns: 320px 1fr; gap:20px;
+      align-items:start;
+    }
+
+    /* sidebar (tabs + tools list) */
+    .sidebar{
+      background:var(--panel); border-radius:12px; padding:18px; box-shadow:0 10px 30px rgba(2,6,23,0.6);
+      border: 1px solid rgba(255,255,255,0.03);
+      height:720px; display:flex; flex-direction:column;
+    }
+    .brand{
+      display:flex; gap:12px; align-items:center; margin-bottom:16px;
+    }
+    .logo{
+      width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#06b6d4);
+      box-shadow:0 6px 18px rgba(124,58,237,0.18);
+      display:flex;align-items:center;justify-content:center;font-weight:700;color:white;
+    }
+    h1{font-size:16px;margin:0}
+    p.sub{margin:0;color:var(--muted);font-size:12px}
+
+    .tabs{display:flex;flex-direction:column; gap:8px; margin-top:16px}
+    .tab{
+      display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;cursor:pointer;
+      color:var(--muted); background:transparent; border:1px solid transparent;
+    }
+    .tab.active{ background:linear-gradient(90deg, rgba(124,58,237,0.12), rgba(6,182,212,0.04)); color:#fff; border-color: rgba(124,58,237,0.12); box-shadow: inset 0 1px 0 rgba(255,255,255,0.02) }
+    .tab .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);opacity:0.9}
+
+    .sidebar .help{ margin-top:auto; font-size:13px; color:var(--muted); }
+
+    /* main panel */
+    .main{
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+      border-radius:12px; padding:18px; min-height:720px; box-shadow:0 10px 30px rgba(2,6,23,0.6);
+      border:1px solid rgba(255,255,255,0.03); display:flex; flex-direction:column;
+    }
+
+    .header{
+      display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px;
+    }
+    .header h2{margin:0;font-size:18px}
+    .controls{display:flex;gap:8px;align-items:center}
+
+    .chat-area{ flex:1; overflow:auto; padding:12px; background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent); border-radius:8px; border:1px solid rgba(255,255,255,0.02) }
+
+    .messages{ display:flex; flex-direction:column; gap:12px; padding:8px; }
+
+    .bubble{ max-width:78%; padding:12px 14px; border-radius:12px; line-height:1.4; white-space:pre-wrap; box-shadow: 0 4px 14px rgba(2,6,23,0.6); }
+    .bubble.bot{ align-self:flex-start; background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.01)); border:1px solid rgba(255,255,255,0.03); color:#e6eef8; }
+    .bubble.user{ align-self:flex-end; background:var(--bubble-user); color:#dbeafe; border:1px solid rgba(255,255,255,0.02); }
+
+    .meta{ font-size:12px; color:var(--muted); margin-bottom:6px }
+
+    .input-area{ display:flex; gap:10px; align-items:end; margin-top:12px }
+    .tool-input{ flex:1; display:flex; gap:10px; align-items:center; background:var(--glass); padding:10px; border-radius:10px; border:1px solid rgba(255,255,255,0.02) }
+    .tool-input input, .tool-input textarea, .tool-input select {
+      background:transparent; border:none; outline:none; color: #e6eef8; font-size:14px; width:100%;
+    }
+    .actions{ display:flex; flex-direction:column; gap:8px; min-width:120px }
+    .btn{ padding:10px 12px; border-radius:8px; background:var(--accent); color:white; border:none; cursor:pointer }
+    .btn.ghost{ background:transparent; border:1px solid rgba(255,255,255,0.04); color:var(--muted) }
+    .btn.clear{ background:#111827; color:var(--muted); border:1px solid rgba(255,255,255,0.02) }
+
+    .typing{ font-size:13px; color:var(--muted); margin-left:8px; display:none; }
+
+    /* responsive */
+    @media (max-width:980px){
+      .app{ grid-template-columns: 1fr; padding:12px }
+      .sidebar{ order:2 }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo">AI</div>
+        <div>
+          <h1>AI Multi-Tool</h1>
+          <p class="sub">General • Weather • Summarizer</p>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="tools">
+        <div class="tab active" data-tool="general" onclick="switchTool('general')" role="tab">
+          <div class="dot"></div>
+          <div>
+            <div style="font-weight:600">General Chat</div>
+            <div style="font-size:12px;color:var(--muted)">Ask general questions</div>
+          </div>
+        </div>
+
+        <div class="tab" data-tool="weather" onclick="switchTool('weather')" role="tab">
+          <div class="dot" style="background:#06b6d4"></div>
+          <div>
+            <div style="font-weight:600">Weather</div>
+            <div style="font-size:12px;color:var(--muted)">City & forecast lookup</div>
+          </div>
+        </div>
+
+        <div class="tab" data-tool="summary" onclick="switchTool('summary')" role="tab">
+          <div class="dot" style="background:#f97316"></div>
+          <div>
+            <div style="font-weight:600">Summarizer</div>
+            <div style="font-size:12px;color:var(--muted)">Short / Medium / Long / Paraphrase</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="help">
+        <p style="margin:12px 0 0 0">Tip: Use the tabs to choose the tool. The app uses your local backend at <code style="color:var(--muted)">127.0.0.1:5001</code>.</p>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+      <div class="header">
+        <h2 id="toolTitle">General Chat</h2>
+        <div class="controls">
+          <div id="status" style="font-size:13px;color:var(--muted)">Backend: <span id="backendStatus">unknown</span></div>
+          <div style="width:8px"></div>
+          <button class="btn ghost" onclick="pingBackend()">Ping</button>
+        </div>
+      </div>
+
+      <div class="chat-area" id="chatArea" aria-live="polite">
+        <div class="messages" id="messages"></div>
+      </div>
+
+      <!-- INPUT -->
+      <div class="input-area" style="margin-top:12px">
+        <div class="tool-input" id="toolInputWrapper">
+          <!-- dynamic content inserted here -->
+          <input id="textInput" placeholder="Type your message..." onkeydown="if(event.key==='Enter'){ onSend(); }">
+        </div>
+
+        <div class="actions">
+          <button class="btn" id="sendBtn" onclick="onSend()">Send</button>
+          <button class="btn clear" id="clearBtn" onclick="onClear()">Clear</button>
+        </div>
+      </div>
+
+      <div class="typing" id="typingIndicator">Bot is typing...</div>
+    </main>
+  </div>
+
+<script>
+/* CONFIG */
+const API_URL = "http://127.0.0.1:5001/process";
+
+/* state */
+let activeTool = 'general'; // general | weather | summary
+const history = { general: [], weather: [], summary: [] };
+
+/* UI helpers */
+function switchTool(tool){
+  activeTool = tool;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelector(`.tab[data-tool="${tool}"]`).classList.add('active');
+
+  document.getElementById('toolTitle').innerText =
+    tool === 'general' ? 'General Chat' : (tool === 'weather' ? 'Weather Tool' : 'Summarizer');
+
+  // update input area for each tool
+  const w = document.getElementById('toolInputWrapper');
+  w.innerHTML = '';
+
+  if(tool === 'general'){
+    const inp = document.createElement('input');
+    inp.id = 'textInput';
+    inp.placeholder = 'Ask general questions (press Enter to send)';
+    inp.onkeydown = (e)=>{ if(e.key==='Enter') onSend(); };
+    w.appendChild(inp);
+  } else if (tool === 'weather'){
+    const inp = document.createElement('input');
+    inp.id = 'textInput';
+    inp.placeholder = 'Enter city (e.g. chennai) or "weather in <city>"';
+    inp.onkeydown = (e)=>{ if(e.key==='Enter') onSend(); };
+    w.appendChild(inp);
+  } else { // summary
+    const ta = document.createElement('textarea');
+    ta.id = 'textInput';
+    ta.rows = 4;
+    ta.placeholder = 'Paste text to summarize or paraphrase...';
+    w.appendChild(ta);
+
+    const sel = document.createElement('select');
+    sel.id = 'summaryMode';
+    sel.style.marginTop = '8px';
+    sel.innerHTML = `
+      <option value="summary_short">Short Summary (2 lines)</option>
+      <option value="summary_medium" selected>Medium Summary (4-5 lines)</option>
+      <option value="summary_long">Long Detailed Summary</option>
+      <option value="paraphrase">Paraphrase</option>
+      <option value="grammar">Fix Grammar</option>
+      <option value="translate">Translate to Tamil</option>
+    `;
+    w.appendChild(sel);
+  }
+
+  renderMessages();
+}
+
+/* render */
+function renderMessages(){
+  const ms = document.getElementById('messages');
+  ms.innerHTML = '';
+
+  const arr = history[activeTool];
+  if(arr.length === 0){
+    const hint = document.createElement('div');
+    hint.style.color = 'var(--muted)';
+    hint.style.padding = '8px';
+    hint.innerText = activeTool === 'general' ? 'Ask anything — bot will answer.' :
+                     activeTool === 'weather' ? 'Type a city name like "chennai" or "weather in delhi".' :
+                     'Paste text and choose a summary mode, then Send.';
+    ms.appendChild(hint);
+    return;
+  }
+
+  for(const m of arr){
+    const meta = document.createElement('div'); meta.className='meta';
+    meta.innerText = m.role === 'user' ? 'You' : 'Bot';
+    const bubble = document.createElement('div'); bubble.className = 'bubble ' + (m.role === 'user' ? 'user' : 'bot');
+    bubble.innerText = m.text;
+    ms.appendChild(meta);
+    ms.appendChild(bubble);
+  }
+  ms.scrollTop = ms.scrollHeight;
+}
+
+/* actions */
+async function onSend(){
+  const input = document.getElementById('textInput');
+  if(!input) return;
+  const text = input.value.trim();
+  if(!text) return;
+
+  // push user message
+  history[activeTool].push({ role:'user', text });
+  renderMessages();
+  input.value = '';
+
+  // show typing
+  const typing = document.getElementById('typingIndicator');
+  typing.style.display = 'block';
+
+  // prepare payload
+  let payload = { text, mode: '' };
+
+  if(activeTool === 'summary'){
+    const mode = document.getElementById('summaryMode').value;
+    payload.mode = mode;
+  } else if(activeTool === 'weather'){
+    payload.mode = 'general'; // backend will parse weather keywords in text
+  } else {
+    payload.mode = 'general';
+  }
+
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type':'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    if(!res.ok) throw new Error('Server returned ' + res.status);
+    const j = await res.json();
+    let reply = j.output ?? j.reply ?? JSON.stringify(j);
+
+    // push bot reply
+    history[activeTool].push({ role:'bot', text: reply });
+    renderMessages();
+  } catch(err){
+    history[activeTool].push({ role:'bot', text: 'Error: ' + err.message });
+    renderMessages();
+  } finally {
+    typing.style.display = 'none';
+  }
+}
+
+function onClear(){
+  history[activeTool] = [];
+  renderMessages();
+}
+
+/* backend ping */
+async function pingBackend(){
+  document.getElementById('backendStatus').innerText = 'checking...';
+  try {
+    const res = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ text:'ping', mode:'general' })});
+    const j = await res.json();
+    document.getElementById('backendStatus').innerText = res.ok ? 'online' : 'offline';
+  } catch(e){
+    document.getElementById('backendStatus').innerText = 'offline';
+  }
+}
+
+/* init */
+switchTool('general');
+pingBackend();
+</script>
+</body>
+</html>
